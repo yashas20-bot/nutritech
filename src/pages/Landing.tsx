@@ -1,4 +1,3 @@
-
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { 
@@ -63,11 +62,29 @@ export default function Landing() {
             </div>
             <div className="relative">
               <div className="absolute -z-10 top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-3/4 h-3/4 bg-accent-lime/30 rounded-full blur-3xl"></div>
-              <img 
-                src="/lovable-uploads/9cccb748-e9e2-4d48-89fb-5d2a94d251cc.png"
-                alt="NutriTech System Diagram" 
-                className="rounded-xl shadow-lg mx-auto max-w-full"
-              />
+              <div className="bg-gradient-to-br from-primary-green/10 to-accent-lime/20 rounded-xl shadow-lg p-6 space-y-4">
+                <div className="flex items-center space-x-4">
+                  <BarChart3 className="text-primary-green w-10 h-10" />
+                  <div>
+                    <h3 className="font-semibold text-text-dark">Real-time Data</h3>
+                    <p className="text-sm text-gray-600">Continuous sensor monitoring</p>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-4">
+                  <Leaf className="text-primary-green w-10 h-10" />
+                  <div>
+                    <h3 className="font-semibold text-text-dark">AI Insights</h3>
+                    <p className="text-sm text-gray-600">Smart crop recommendations</p>
+                  </div>
+                </div>
+                <div className="flex items-center space-x-4">
+                  <Droplets className="text-primary-green w-10 h-10" />
+                  <div>
+                    <h3 className="font-semibold text-text-dark">Soil Analysis</h3>
+                    <p className="text-sm text-gray-600">Advanced environmental tracking</p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
