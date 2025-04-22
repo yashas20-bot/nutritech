@@ -1,0 +1,44 @@
+
+import { Message } from "@/types/chat";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+
+interface ChatMessageProps {
+  message: Message;
+  formatTime: (date: Date) => string;
+}
+
+export function ChatMessage({ message, formatTime }: ChatMessageProps) {
+  return (
+    <div
+      className={`flex ${
+        message.sender === "assistant" ? "justify-start" : "justify-end"
+      }`}
+    >
+      <div
+        className={`flex max-w-[80%] ${
+          message.sender === "assistant" ? "items-start" : "items-end"
+        }`}
+      >
+        {message.sender === "assistant" && (
+          <Avatar className="h-8 w-8 mr-2 mt-1 bg-primary-green flex-shrink-0">
+            <AvatarFallback>NT</AvatarFallback>
+          </Avatar>
+        )}
+        <div>
+          <div
+            className={`p-3 rounded-lg ${
+              message.sender === "assistant"
+                ? "bg-muted text-foreground"
+                : "bg-primary-green text-primary-foreground"
+            }`}
+          >
+            <p className="text-sm">{message.content}</p>
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">
+            {formatTime(message.timestamp)}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
