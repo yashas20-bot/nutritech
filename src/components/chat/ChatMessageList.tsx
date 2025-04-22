@@ -2,6 +2,7 @@
 import { Message } from "@/types/chat";
 import { ChatMessage } from "./ChatMessage";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { forwardRef } from "react";
 
 interface ChatMessageListProps {

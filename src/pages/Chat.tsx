@@ -1,3 +1,4 @@
+
 import { useState, useRef, useEffect } from "react";
 import { PageLayout } from "@/components/layout/PageLayout";
 import {
@@ -8,7 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Avatar } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Leaf } from "lucide-react";
