@@ -1,12 +1,14 @@
 
+import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { ChatErrors } from "@/components/chat/ChatErrors";
 import { useChat } from "@/hooks/useChat";
 import { faqs } from "@/data/faqs";
-
 import { ChatTab } from "./chat/components/ChatTab";
 import { FaqTab } from "./chat/components/FaqTab";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 
 export default function Chat() {
   const {
@@ -22,15 +24,64 @@ export default function Chat() {
     sensorData,
     setSensorData,
     handleSendMessage,
+    openAIApiKey,
+    saveApiKey,
+    clearApiKey,
   } = useChat();
 
   const formatTime = (date: Date) => {
     return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   };
 
+  // For temporary API key input UI
+  const [tempKey, setTempKey] = useState("");
+
   return (
     <PageLayout title="Ask NutriTech">
       <div className="max-w-4xl mx-auto">
+        {/* API Key Input UI */}
+        <div className="mb-6 flex gap-2 items-center bg-yellow-50 border border-yellow-100 rounded-lg p-3">
+          <span className="font-medium text-yellow-800">OpenAI key:</span>
+          {!openAIApiKey ? (
+            <>
+              <Input
+                type="password"
+                placeholder="Paste your OpenAI API key here..."
+                className="w-72"
+                value={tempKey}
+                onChange={(e) => setTempKey(e.target.value)}
+                data-testid="openai-key-input"
+              />
+              <Button
+                onClick={() => {
+                  saveApiKey(tempKey.trim());
+                  setTempKey("");
+                }}
+                disabled={!tempKey.trim()}
+                variant="outline"
+                size="sm"
+                data-testid="save-api-key"
+              >
+                Save
+              </Button>
+              <span className="text-xs ml-1 text-yellow-600">
+                (Only stored in this browser and never sent anywhere else)
+              </span>
+            </>
+          ) : (
+            <>
+              <span className="text-green-800 font-semibold">Key set!</span>
+              <Button
+                onClick={clearApiKey}
+                variant="destructive"
+                size="sm"
+                data-testid="remove-api-key"
+              >
+                Remove Key
+              </Button>
+            </>
+          )}
+        </div>
         <Tabs defaultValue="chat">
           <TabsList className="grid w-full grid-cols-2 mb-4">
             <TabsTrigger value="chat">Chat Assistant</TabsTrigger>
@@ -62,4 +113,3 @@ export default function Chat() {
     </PageLayout>
   );
 }
-
