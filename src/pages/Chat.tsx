@@ -12,13 +12,14 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Leaf } from "lucide-react";
+import { Leaf, AlertCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 import { ChatMessageList } from "@/components/chat/ChatMessageList";
 import { ChatInput } from "@/components/chat/ChatInput";
 import { FAQSection } from "@/components/chat/FAQSection";
 import { Message, FAQ } from "@/types/chat";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const faqs: FAQ[] = [
   {
@@ -54,6 +55,7 @@ export default function Chat() {
   ]);
   const [inputMessage, setInputMessage] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
@@ -68,7 +70,9 @@ export default function Chat() {
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!inputMessage.trim()) return;
-
+    
+    setError(null);
+    
     const userMessage: Message = {
       id: Date.now().toString(),
       content: inputMessage,
@@ -81,17 +85,25 @@ export default function Chat() {
     setIsTyping(true);
 
     try {
-      const { data: response, error } = await supabase.functions.invoke("chat", {
+      console.log('Sending message to Supabase function:', inputMessage);
+      
+      const { data: response, error: supabaseError } = await supabase.functions.invoke("chat", {
         body: { message: inputMessage },
       });
 
-      if (error) throw error;
+      if (supabaseError) {
+        console.error('Supabase function error:', supabaseError);
+        throw new Error(supabaseError.message || 'Error connecting to AI service');
+      }
+
+      if (!response || response.error) {
+        console.error('AI service error:', response?.error);
+        throw new Error(response?.error?.details || response?.error || 'Failed to get AI response');
+      }
 
       const aiResponse: Message = {
         id: (Date.now() + 1).toString(),
-        content:
-          response.reply ||
-          "I apologize, but I'm having trouble processing your request. Please try again.",
+        content: response.reply,
         sender: "assistant",
         timestamp: new Date(),
       };
@@ -99,6 +111,7 @@ export default function Chat() {
       setMessages((prev) => [...prev, aiResponse]);
     } catch (error) {
       console.error("Chat error:", error);
+      setError(error.message || 'Failed to get AI response. Please try again.');
       toast({
         title: "Error",
         description: "Failed to get AI response. Please try again.",
@@ -123,6 +136,16 @@ export default function Chat() {
           </TabsList>
 
           <TabsContent value="chat" className="space-y-4">
+            {error && (
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Error</AlertTitle>
+                <AlertDescription>
+                  {error}. Please make sure the Supabase Edge Function is properly configured with your OpenAI API key.
+                </AlertDescription>
+              </Alert>
+            )}
+            
             <Card className="border-0 shadow-sm">
               <CardHeader className="pb-4">
                 <div className="flex items-center space-x-4">
