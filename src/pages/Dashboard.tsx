@@ -3,7 +3,7 @@ import { PageLayout } from "@/components/layout/PageLayout";
 import { SimpleAreaChart } from "@/components/charts/SimpleAreaChart";
 import { SimpleBarChart } from "@/components/charts/SimpleBarChart";
 import { StatCard } from "@/components/dashboard/StatCard";
-import { RecommendationCard } from "@/components/dashboard/RecommendationCard";
+import { AIRecommendationPanel } from "@/components/dashboard/AIRecommendationPanel";
 import { 
   Card,
   CardContent,
@@ -150,7 +150,7 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* Right Column - Recommendations */}
+          {/* Right Column - AI Recommendations and Weather */}
           <div className="space-y-6">
             <Card>
               <CardHeader>
@@ -208,33 +208,8 @@ export default function Dashboard() {
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Recommendations</CardTitle>
-                <CardDescription>Based on current data</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <RecommendationCard
-                    title="Increase Phosphorus"
-                    description="Soil analysis shows low phosphorus levels. Consider applying phosphate fertilizer."
-                    priority="high"
-                  />
-                  <RecommendationCard
-                    title="Adjust Irrigation Schedule"
-                    description="Based on weather forecast, reduce watering frequency for the next 3 days."
-                    priority="medium"
-                    action="Adjust"
-                  />
-                  <RecommendationCard
-                    title="Pest Monitoring"
-                    description="Recent temperature changes may increase aphid activity. Monitor crop leaves."
-                    priority="low"
-                    action="View Details"
-                  />
-                </div>
-              </CardContent>
-            </Card>
+            {/* Replace the old recommendations card with our new AI panel */}
+            <AIRecommendationPanel />
           </div>
         </div>
       </div>

@@ -11,6 +11,7 @@ import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import SensorStats from "./pages/SensorStats";
 import ManualEntry from "./pages/ManualEntry";
+import DataAnalytics from "./pages/DataAnalytics";
 import Chat from "./pages/Chat";
 import Profile from "./pages/Profile";
 import NotFound from "./pages/NotFound";
@@ -29,6 +30,7 @@ const App = () => (
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/sensor-stats" element={<SensorStats />} />
           <Route path="/manual-entry" element={<ManualEntry />} />
+          <Route path="/data-analytics" element={<DataAnalytics />} />
           <Route path="/chat" element={<Chat />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="*" element={<NotFound />} />
