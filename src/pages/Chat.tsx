@@ -18,7 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ChatMessageList } from "@/components/chat/ChatMessageList";
 import { ChatInput } from "@/components/chat/ChatInput";
 import { FAQSection } from "@/components/chat/FAQSection";
-import { Message, FAQ } from "@/types/chat";
+import { Message, FAQ, SensorData } from "@/types/chat";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 const faqs: FAQ[] = [
@@ -41,6 +41,14 @@ const faqs: FAQ[] = [
   {
     question: "How can I improve water retention in sandy soil?",
     answer: "Adding organic matter like compost, using mulch to reduce evaporation, and incorporating water-retaining polymers can all help improve water retention in sandy soils."
+  },
+  {
+    question: "How can I identify common crop diseases?",
+    answer: "Upload a clear image of affected plants to our AI assistant. Look for symptoms like discolored spots, wilting, unusual growth patterns, or visible pests. Our system can help identify common diseases and suggest treatment options."
+  },
+  {
+    question: "How can sensor data help improve crop yield?",
+    answer: "Sensor data provides real-time insights into soil conditions, allowing for precise irrigation, fertilization, and pest management. Add your sensor readings to get customized recommendations for your specific crops and conditions."
   }
 ];
 
@@ -48,7 +56,7 @@ export default function Chat() {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "1",
-      content: "Hello! I'm your NutriTech AI assistant. How can I help you with your farming needs today?",
+      content: "Hello! I'm your NutriTech AI assistant. How can I help you with your farming needs today? You can now upload images for crop disease identification or add sensor data for personalized recommendations.",
       sender: "assistant",
       timestamp: new Date(),
     },
@@ -58,6 +66,8 @@ export default function Chat() {
   const [error, setError] = useState<string | null>(null);
   const [missingApiKey, setMissingApiKey] = useState(false);
   const [requestPending, setRequestPending] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [sensorData, setSensorData] = useState<SensorData | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
@@ -71,18 +81,27 @@ export default function Chat() {
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputMessage.trim() || requestPending) return;
+    if ((!inputMessage.trim() && !selectedImage) || requestPending) return;
     
     // Reset any previous errors
     setError(null);
     setMissingApiKey(false);
     
+    // Create message content with image indicator if present
+    let userContent = inputMessage.trim();
+    if (selectedImage) {
+      userContent = inputMessage.trim() ? 
+        `${inputMessage.trim()}\n[Image attached for analysis]` : 
+        "Please analyze this crop image";
+    }
+    
     // Add user message to the chat
     const userMessage: Message = {
       id: Date.now().toString(),
-      content: inputMessage,
+      content: userContent,
       sender: "user",
       timestamp: new Date(),
+      imageUrl: selectedImage || undefined,
     };
 
     setMessages((prev) => [...prev, userMessage]);
@@ -92,10 +111,16 @@ export default function Chat() {
 
     try {
       console.log('Sending message to Supabase function:', inputMessage);
+      console.log('Image included:', selectedImage ? 'Yes' : 'No');
+      console.log('Sensor data included:', sensorData ? 'Yes' : 'No');
       
       // Call the Supabase Edge Function
       const { data: response, error: supabaseError } = await supabase.functions.invoke("chat", {
-        body: { message: inputMessage },
+        body: { 
+          message: inputMessage.trim() || "Please analyze this crop image",
+          imageUrl: selectedImage,
+          sensorData
+        },
       });
 
       console.log('Supabase function response:', response);
@@ -142,6 +167,9 @@ export default function Chat() {
       };
 
       setMessages((prev) => [...prev, aiResponse]);
+      
+      // Clear image and sensor data after successful response
+      setSelectedImage(null);
     } catch (error) {
       console.error("Chat error:", error);
       setError(error.message || 'Failed to get AI response. Please try again.');
@@ -224,6 +252,10 @@ export default function Chat() {
                   setInputMessage={setInputMessage}
                   handleSendMessage={handleSendMessage}
                   isTyping={isTyping || requestPending}
+                  selectedImage={selectedImage}
+                  onImageSelect={setSelectedImage}
+                  sensorData={sensorData}
+                  onSensorDataSelect={setSensorData}
                 />
               </CardFooter>
             </Card>
@@ -258,6 +290,15 @@ export default function Chat() {
                   }
                 >
                   Identify nutrient deficiencies
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    handleFaqClick("How can I diagnose crop diseases from images?")
+                  }
+                >
+                  Diagnose crop diseases
                 </Button>
               </div>
             </div>

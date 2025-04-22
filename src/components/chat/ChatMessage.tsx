@@ -32,7 +32,16 @@ export function ChatMessage({ message, formatTime }: ChatMessageProps) {
                 : "bg-primary-green text-primary-foreground"
             }`}
           >
-            <p className="text-sm">{message.content}</p>
+            <p className="text-sm whitespace-pre-line">{message.content}</p>
+            {message.imageUrl && (
+              <div className="mt-2 rounded-md overflow-hidden">
+                <img 
+                  src={message.imageUrl} 
+                  alt="Crop image" 
+                  className="max-h-40 w-auto object-contain"
+                />
+              </div>
+            )}
           </div>
           <p className="text-xs text-muted-foreground mt-1">
             {formatTime(message.timestamp)}

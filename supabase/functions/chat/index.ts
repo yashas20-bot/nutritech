@@ -45,7 +45,7 @@ serve(async (req) => {
       )
     }
     
-    const { message } = requestBody
+    const { message, imageUrl, sensorData } = requestBody
     
     // Validate message
     if (!message || typeof message !== 'string') {
@@ -60,6 +60,53 @@ serve(async (req) => {
     }
 
     console.log(`📝 Processing message: "${message.substring(0, 50)}${message.length > 50 ? '...' : ''}"`)
+    if (imageUrl) {
+      console.log(`🖼️ Image included in request: ${imageUrl.substring(0, 50)}...`)
+    }
+    if (sensorData) {
+      console.log(`📊 Sensor data included in request`)
+    }
+
+    // Prepare messages array
+    const messages = [
+      {
+        role: 'system',
+        content: `You are NutriTech, an AI assistant specializing in agricultural technology and farming. 
+        Your expertise includes soil health, crop management, irrigation systems, and sustainable farming practices.
+        You can analyze crop images to identify diseases and health issues, and provide recommendations based on sensor data.
+        When given an image, focus on identifying crop diseases, nutrient deficiencies, pest damage, or other visible issues.
+        When provided with sensor data, analyze it to recommend optimal actions for soil management, irrigation, and fertilization.
+        Provide clear, practical advice while maintaining a helpful and professional tone.`
+      },
+      {
+        role: 'user',
+        content: []
+      }
+    ]
+
+    // Add text message to user content
+    messages[1].content.push({
+      type: "text",
+      text: message
+    })
+
+    // Add image to user content if provided
+    if (imageUrl) {
+      messages[1].content.push({
+        type: "image_url",
+        image_url: {
+          url: imageUrl
+        }
+      })
+    }
+
+    // Add sensor data context if provided
+    if (sensorData) {
+      messages[1].content.push({
+        type: "text",
+        text: `Sensor data: ${JSON.stringify(sensorData)}`
+      })
+    }
 
     // Make request to OpenAI API
     let openaiResponse
@@ -72,20 +119,9 @@ serve(async (req) => {
         },
         body: JSON.stringify({
           model: 'gpt-4o-mini',
-          messages: [
-            {
-              role: 'system',
-              content: `You are NutriTech, an AI assistant specializing in agricultural technology and farming. 
-              Your expertise includes soil health, crop management, irrigation systems, and sustainable farming practices. 
-              Provide clear, practical advice while maintaining a helpful and professional tone.`
-            },
-            {
-              role: 'user',
-              content: message
-            }
-          ],
+          messages,
           temperature: 0.7,
-          max_tokens: 500,
+          max_tokens: 800,
         }),
       })
     } catch (err) {
