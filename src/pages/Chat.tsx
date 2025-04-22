@@ -15,6 +15,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Leaf, Send } from "lucide-react";
+import { supabase } from "@/lib/supabase";
+import { useToast } from "@/components/ui/use-toast";
 
 // Types for messages
 interface Message {
@@ -59,10 +61,16 @@ const faqs = [
 ];
 
 export default function Chat() {
-  const [messages, setMessages] = useState<Message[]>(sampleConversation);
+  const [messages, setMessages] = useState<Message[]>([{
+    id: "1",
+    content: "Hello! I'm your NutriTech AI assistant. How can I help you with your farming needs today?",
+    sender: "assistant",
+    timestamp: new Date()
+  }]);
   const [inputMessage, setInputMessage] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
 
   // Auto-scroll to bottom when messages change
   useEffect(() => {
@@ -70,7 +78,7 @@ export default function Chat() {
   }, [messages]);
 
   // Handle sending a message
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     
     if (!inputMessage.trim()) return;
@@ -87,36 +95,30 @@ export default function Chat() {
     setInputMessage("");
     setIsTyping(true);
     
-    // Simulate AI response after a delay
-    setTimeout(() => {
+    try {
+      const { data: response, error } = await supabase.functions.invoke('chat', {
+        body: { message: inputMessage }
+      });
+
+      if (error) throw error;
+
       const aiResponse: Message = {
         id: (Date.now() + 1).toString(),
-        content: getAIResponse(inputMessage),
+        content: response.reply || "I apologize, but I'm having trouble processing your request. Please try again.",
         sender: "assistant",
         timestamp: new Date()
       };
       
       setMessages(prev => [...prev, aiResponse]);
+    } catch (error) {
+      console.error('Chat error:', error);
+      toast({
+        title: "Error",
+        description: "Failed to get AI response. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
       setIsTyping(false);
-    }, 1500);
-  };
-
-  // Simulate AI responses based on user input
-  const getAIResponse = (message: string): string => {
-    const lowercaseMsg = message.toLowerCase();
-    
-    if (lowercaseMsg.includes("moisture") || lowercaseMsg.includes("water")) {
-      return "For optimal crop growth, maintain soil moisture between 60-80%. Consider adjusting your irrigation schedule based on recent weather patterns and soil type.";
-    } else if (lowercaseMsg.includes("fertilizer") || lowercaseMsg.includes("nutrient")) {
-      return "Based on your soil analysis, I recommend a balanced NPK fertilizer with a ratio of 10-10-10. Apply approximately 2 lbs per 100 square feet for best results.";
-    } else if (lowercaseMsg.includes("pest") || lowercaseMsg.includes("insect")) {
-      return "I've analyzed the photos you uploaded earlier. These appear to be aphids. For organic control, try a soap spray solution (2 tablespoons of mild soap per gallon of water) applied in the early morning.";
-    } else if (lowercaseMsg.includes("weather") || lowercaseMsg.includes("forecast")) {
-      return "The forecast for your area shows a 30% chance of precipitation in the next 48 hours. Temperatures will range from 18-26°C, which is optimal for your current growth stage.";
-    } else if (lowercaseMsg.includes("hello") || lowercaseMsg.includes("hi")) {
-      return "Hello! I'm your NutriTech assistant. How can I help with your farm management today?";
-    } else {
-      return "Thank you for your question. Based on your farm's data, I recommend monitoring your soil moisture levels over the next few days as the forecast shows changing conditions. Would you like more specific information about any particular crop or field?";
     }
   };
 
