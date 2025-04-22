@@ -14,16 +14,17 @@ interface SensorDataSelectorProps {
 
 export function SensorDataSelector({ onSensorDataSelect, sensorData }: SensorDataSelectorProps) {
   const [localSensorData, setLocalSensorData] = useState<SensorData>(sensorData || {
-    moisture: undefined,
-    temperature: undefined,
-    ph: undefined,
-    nitrogen: undefined,
-    phosphorus: undefined,
-    potassium: undefined
+    soilMoisture: 0,
+    temperature: 0,
+    humidity: 0,
+    pH: 0,
+    nitrogen: 0,
+    phosphorus: 0,
+    potassium: 0
   });
 
   const handleInputChange = (field: keyof SensorData, value: string) => {
-    const numValue = value === "" ? undefined : parseFloat(value);
+    const numValue = value === "" ? 0 : parseFloat(value);
     setLocalSensorData(prev => ({
       ...prev,
       [field]: numValue
@@ -31,24 +32,25 @@ export function SensorDataSelector({ onSensorDataSelect, sensorData }: SensorDat
   };
 
   const handleApply = () => {
-    // Only apply if at least one value is provided
-    const hasValues = Object.values(localSensorData).some(value => value !== undefined);
+    // Only apply if at least one value is non-zero
+    const hasValues = Object.values(localSensorData).some(value => value > 0);
     onSensorDataSelect(hasValues ? localSensorData : null);
   };
 
   const handleClear = () => {
     setLocalSensorData({
-      moisture: undefined,
-      temperature: undefined,
-      ph: undefined,
-      nitrogen: undefined,
-      phosphorus: undefined,
-      potassium: undefined
+      soilMoisture: 0,
+      temperature: 0,
+      humidity: 0,
+      pH: 0,
+      nitrogen: 0,
+      phosphorus: 0,
+      potassium: 0
     });
     onSensorDataSelect(null);
   };
 
-  const isSensorDataActive = sensorData && Object.values(sensorData).some(value => value !== undefined);
+  const isSensorDataActive = sensorData && Object.values(sensorData).some(value => value > 0);
 
   return (
     <Popover>
@@ -69,15 +71,15 @@ export function SensorDataSelector({ onSensorDataSelect, sensorData }: SensorDat
           
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="moisture" className="flex items-center gap-1">
-                <Droplets className="h-3 w-3" /> Moisture (%)
+              <Label htmlFor="soilMoisture" className="flex items-center gap-1">
+                <Droplets className="h-3 w-3" /> Soil Moisture (%)
               </Label>
               <Input
-                id="moisture"
+                id="soilMoisture"
                 type="number"
                 placeholder="e.g. 65"
-                value={localSensorData.moisture ?? ""}
-                onChange={(e) => handleInputChange("moisture", e.target.value)}
+                value={localSensorData.soilMoisture === 0 ? "" : localSensorData.soilMoisture}
+                onChange={(e) => handleInputChange("soilMoisture", e.target.value)}
               />
             </div>
             
@@ -89,20 +91,33 @@ export function SensorDataSelector({ onSensorDataSelect, sensorData }: SensorDat
                 id="temperature"
                 type="number"
                 placeholder="e.g. 24"
-                value={localSensorData.temperature ?? ""}
+                value={localSensorData.temperature === 0 ? "" : localSensorData.temperature}
                 onChange={(e) => handleInputChange("temperature", e.target.value)}
               />
             </div>
             
             <div className="space-y-2">
-              <Label htmlFor="ph">pH Level</Label>
+              <Label htmlFor="pH">pH Level</Label>
               <Input
-                id="ph"
+                id="pH"
                 type="number"
                 step="0.1"
                 placeholder="e.g. 6.5"
-                value={localSensorData.ph ?? ""}
-                onChange={(e) => handleInputChange("ph", e.target.value)}
+                value={localSensorData.pH === 0 ? "" : localSensorData.pH}
+                onChange={(e) => handleInputChange("pH", e.target.value)}
+              />
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="humidity" className="flex items-center gap-1">
+                <Droplets className="h-3 w-3" /> Humidity (%)
+              </Label>
+              <Input
+                id="humidity"
+                type="number"
+                placeholder="e.g. 60"
+                value={localSensorData.humidity === 0 ? "" : localSensorData.humidity}
+                onChange={(e) => handleInputChange("humidity", e.target.value)}
               />
             </div>
             
@@ -114,7 +129,7 @@ export function SensorDataSelector({ onSensorDataSelect, sensorData }: SensorDat
                 id="nitrogen"
                 type="number"
                 placeholder="e.g. 120"
-                value={localSensorData.nitrogen ?? ""}
+                value={localSensorData.nitrogen === 0 ? "" : localSensorData.nitrogen}
                 onChange={(e) => handleInputChange("nitrogen", e.target.value)}
               />
             </div>
@@ -125,7 +140,7 @@ export function SensorDataSelector({ onSensorDataSelect, sensorData }: SensorDat
                 id="phosphorus"
                 type="number"
                 placeholder="e.g. 45"
-                value={localSensorData.phosphorus ?? ""}
+                value={localSensorData.phosphorus === 0 ? "" : localSensorData.phosphorus}
                 onChange={(e) => handleInputChange("phosphorus", e.target.value)}
               />
             </div>
@@ -136,7 +151,7 @@ export function SensorDataSelector({ onSensorDataSelect, sensorData }: SensorDat
                 id="potassium"
                 type="number"
                 placeholder="e.g. 200"
-                value={localSensorData.potassium ?? ""}
+                value={localSensorData.potassium === 0 ? "" : localSensorData.potassium}
                 onChange={(e) => handleInputChange("potassium", e.target.value)}
               />
             </div>

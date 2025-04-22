@@ -66,7 +66,7 @@ export function useChat() {
       
       if (supabaseError) {
         console.error('Supabase function error:', supabaseError);
-        throw new Error('Failed to connect to the Edge Function. Please check your network connection and try again.');
+        throw new Error(`Failed to connect to the Edge Function: ${supabaseError.message || 'Please check your network connection and try again.'}`);
       }
 
       if (!response) {
@@ -124,11 +124,11 @@ export function useChat() {
     const recommendationKeywords = [
       "recommend", "recommendation", "suggest", "solution", 
       "action plan", "steps to take", "treatment", "application",
-      "you should", "optimal solution"
+      "you should", "optimal solution", "RECOMMENDATION"
     ];
     
     return recommendationKeywords.some(keyword => 
-      text.toLowerCase().includes(keyword)
+      text.toLowerCase().includes(keyword.toLowerCase())
     );
   };
 

@@ -30,11 +30,11 @@ function validateRequestBody(body: any, apiKeyDefined: boolean) {
       details: 'OpenAI API key not found. Add it to Supabase Edge Function Secrets.'
     }
   }
-  if (!body.message || typeof body.message !== 'string') {
+  if (!body.message && !body.imageUrl) {
     throw {
       status: 400,
       error: 'Invalid request',
-      details: 'Message must be a non-empty string'
+      details: 'Either message or imageUrl must be provided'
     }
   }
 }
@@ -60,8 +60,11 @@ Always provide practical, actionable advice while maintaining a helpful and prof
 Always include a "RECOMMENDATION" section with clear steps for implementation.`;
 
   const userContent: any[] = [];
-  // Always add message as text
-  userContent.push({ type: "text", text: message });
+  // Always add message as text if provided
+  if (message) {
+    userContent.push({ type: "text", text: message });
+  }
+  
   // Attach image if included
   if (imageUrl) {
     userContent.push({
@@ -69,6 +72,7 @@ Always include a "RECOMMENDATION" section with clear steps for implementation.`;
       image_url: { url: imageUrl }
     });
   }
+  
   // Attach sensor data if included
   if (sensorData) {
     userContent.push({
@@ -76,6 +80,7 @@ Always include a "RECOMMENDATION" section with clear steps for implementation.`;
       text: `Sensor data: ${JSON.stringify(sensorData)}`
     });
   }
+  
   return [
     {
       role: 'system',
@@ -101,7 +106,7 @@ async function callOpenAI(messages: any[]) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini',
+        model: 'gpt-4o',
         messages,
         temperature: 0.7,
         max_tokens: 800,
@@ -191,9 +196,9 @@ serve(async (req) => {
     const requestBody = await parseRequestJson(req);
     validateRequestBody(requestBody, !!OPENAI_API_KEY);
 
-    const { message, imageUrl, sensorData } = requestBody;
+    const { message = "", imageUrl, sensorData } = requestBody;
 
-    console.log(`📝 Processing message: "${message.substring(0, 50)}${message.length > 50 ? '...' : ''}"`)
+    console.log(`📝 Processing request: "${message ? message.substring(0, 50) + (message.length > 50 ? '...' : '') : 'Image only request'}"`)
     if (imageUrl) {
       console.log(`🖼️ Image included in request: ${typeof imageUrl === "string" ? imageUrl.substring(0, 50) + "..." : "[non-string imageUrl]"}`);
     }
