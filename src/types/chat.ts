@@ -5,6 +5,7 @@ export interface Message {
   sender: "user" | "assistant";
   timestamp: Date;
   imageUrl?: string;
+  isRecommendation?: boolean;
 }
 
 export interface FAQ {
@@ -13,10 +14,13 @@ export interface FAQ {
 }
 
 export interface SensorData {
-  moisture?: number;
-  temperature?: number;
-  ph?: number;
-  nitrogen?: number;
-  phosphorus?: number;
-  potassium?: number;
+  soilMoisture: number;
+  temperature: number;
+  humidity: number;
+  pH: number;
+  nitrogen: number;
+  phosphorus: number;
+  potassium: number;
+  fieldId?: string;
+  timestamp?: Date;
 }

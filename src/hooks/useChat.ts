@@ -63,16 +63,15 @@ export function useChat() {
       });
 
       console.log('Supabase function response:', response);
-      console.log('Supabase function error:', supabaseError);
-
+      
       if (supabaseError) {
         console.error('Supabase function error:', supabaseError);
-        throw new Error(supabaseError.message || 'Error connecting to AI service');
+        throw new Error('Failed to connect to the Edge Function. Please check your network connection and try again.');
       }
 
       if (!response) {
         console.error('Empty response from AI service');
-        throw new Error('No response received from AI service');
+        throw new Error('No response received from AI service. Please try again later.');
       }
       
       if (response.error) {
@@ -92,15 +91,20 @@ export function useChat() {
         throw new Error('Invalid response format from AI service');
       }
 
+      // Parse response to check if it contains a recommendation
+      const isRecommendation = containsRecommendation(response.reply);
+
       const aiResponse: Message = {
         id: (Date.now() + 1).toString(),
         content: response.reply,
         sender: "assistant",
         timestamp: new Date(),
+        isRecommendation: isRecommendation
       };
 
       setMessages((prev) => [...prev, aiResponse]);
       setSelectedImage(null);
+      setSensorData(null);
     } catch (error) {
       console.error("Chat error:", error);
       setError(error.message || 'Failed to get AI response. Please try again.');
@@ -113,6 +117,19 @@ export function useChat() {
       setIsTyping(false);
       setRequestPending(false);
     }
+  };
+
+  // Helper function to detect if a response contains a recommendation
+  const containsRecommendation = (text: string): boolean => {
+    const recommendationKeywords = [
+      "recommend", "recommendation", "suggest", "solution", 
+      "action plan", "steps to take", "treatment", "application",
+      "you should", "optimal solution"
+    ];
+    
+    return recommendationKeywords.some(keyword => 
+      text.toLowerCase().includes(keyword)
+    );
   };
 
   return {

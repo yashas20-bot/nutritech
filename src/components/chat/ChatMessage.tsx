@@ -1,6 +1,7 @@
 
 import { Message } from "@/types/chat";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { AlertCircle, Lightbulb } from "lucide-react";
 
 interface ChatMessageProps {
   message: Message;
@@ -8,6 +9,8 @@ interface ChatMessageProps {
 }
 
 export function ChatMessage({ message, formatTime }: ChatMessageProps) {
+  const isRecommendation = message.isRecommendation && message.sender === "assistant";
+
   return (
     <div
       className={`flex ${
@@ -27,11 +30,19 @@ export function ChatMessage({ message, formatTime }: ChatMessageProps) {
         <div>
           <div
             className={`p-3 rounded-lg ${
-              message.sender === "assistant"
+              isRecommendation
+                ? "bg-amber-50 border border-amber-200 text-foreground"
+                : message.sender === "assistant"
                 ? "bg-muted text-foreground"
                 : "bg-primary-green text-primary-foreground"
             }`}
           >
+            {isRecommendation && (
+              <div className="flex items-center mb-2 text-amber-700">
+                <Lightbulb className="h-4 w-4 mr-1" />
+                <span className="font-medium text-sm">Recommendation</span>
+              </div>
+            )}
             <p className="text-sm whitespace-pre-line">{message.content}</p>
             {message.imageUrl && (
               <div className="mt-2 rounded-md overflow-hidden">

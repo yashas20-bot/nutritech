@@ -1,6 +1,6 @@
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle, InfoIcon } from "lucide-react";
+import { AlertCircle, InfoIcon, WifiOff } from "lucide-react";
 
 interface ChatErrorsProps {
   error: string | null;
@@ -25,6 +25,19 @@ export function ChatErrors({ error, missingApiKey }: ChatErrorsProps) {
             <li>Add <code className="bg-amber-100 px-1 rounded">OPENAI_API_KEY</code> with your OpenAI API key</li>
             <li>Deploy the function again</li>
           </ol>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  if (error && error.includes("Edge Function")) {
+    return (
+      <Alert variant="destructive">
+        <WifiOff className="h-4 w-4" />
+        <AlertTitle>Connection Error</AlertTitle>
+        <AlertDescription>
+          <p>{error}</p>
+          <p className="mt-2 text-sm">Please check your Supabase configuration and network connection.</p>
         </AlertDescription>
       </Alert>
     );
