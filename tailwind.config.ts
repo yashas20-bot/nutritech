@@ -1,3 +1,4 @@
+
 import type { Config } from "tailwindcss";
 
 export default {
@@ -61,7 +62,12 @@ export default {
 					'accent-foreground': 'hsl(var(--sidebar-accent-foreground))',
 					border: 'hsl(var(--sidebar-border))',
 					ring: 'hsl(var(--sidebar-ring))'
-				}
+				},
+				// NutriTech custom colors
+				'primary-green': '#2E7D32',
+				'accent-lime': '#AED581',
+				'bg-light': '#FAFAFA',
+				'text-dark': '#333333',
 			},
 			borderRadius: {
 				lg: 'var(--radius)',
