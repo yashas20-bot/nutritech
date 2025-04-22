@@ -17,23 +17,39 @@ serve(async (req) => {
     return new Response(null, { status: 204, headers })
   }
 
-  // Check for API key
-  if (!OPENAI_API_KEY) {
-    console.error('OpenAI API key not configured')
-    return new Response(
-      JSON.stringify({ 
-        error: 'OpenAI API key not configured',
-        details: 'Please add your OpenAI API key to the Supabase Edge Function Secrets.'
-      }),
-      { status: 500, headers }
-    )
-  }
-
   try {
-    const { message } = await req.json()
-
+    // Check for OpenAI API key before doing anything else
+    if (!OPENAI_API_KEY) {
+      console.error('💥 OpenAI API key not found in environment variables')
+      return new Response(
+        JSON.stringify({ 
+          error: 'API key not configured',
+          details: 'OpenAI API key not found. Add it to Supabase Edge Function Secrets.'
+        }),
+        { status: 500, headers }
+      )
+    }
+    
+    // Parse the request body
+    let requestBody
+    try {
+      requestBody = await req.json()
+    } catch (err) {
+      console.error('💥 Failed to parse request body:', err)
+      return new Response(
+        JSON.stringify({ 
+          error: 'Invalid request format', 
+          details: 'Could not parse JSON body' 
+        }),
+        { status: 400, headers }
+      )
+    }
+    
+    const { message } = requestBody
+    
+    // Validate message
     if (!message || typeof message !== 'string') {
-      console.error('Invalid message format received')
+      console.error('💥 Invalid message format:', message)
       return new Response(
         JSON.stringify({ 
           error: 'Invalid request', 
@@ -43,50 +59,97 @@ serve(async (req) => {
       )
     }
 
-    console.log(`Processing message: "${message.substring(0, 50)}${message.length > 50 ? '...' : ''}"`)
+    console.log(`📝 Processing message: "${message.substring(0, 50)}${message.length > 50 ? '...' : ''}"`)
 
     // Make request to OpenAI API
-    const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${OPENAI_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'gpt-4o-mini', // Using a reliable model
-        messages: [
-          {
-            role: 'system',
-            content: `You are NutriTech, an AI assistant specializing in agricultural technology and farming. 
-            Your expertise includes soil health, crop management, irrigation systems, and sustainable farming practices. 
-            Provide clear, practical advice while maintaining a helpful and professional tone.`
-          },
-          {
-            role: 'user',
-            content: message
-          }
-        ],
-        temperature: 0.7,
-        max_tokens: 500,
-      }),
-    })
-
-    if (!openaiResponse.ok) {
-      const errorData = await openaiResponse.json()
-      console.error('OpenAI API error:', JSON.stringify(errorData))
+    let openaiResponse
+    try {
+      openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${OPENAI_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          messages: [
+            {
+              role: 'system',
+              content: `You are NutriTech, an AI assistant specializing in agricultural technology and farming. 
+              Your expertise includes soil health, crop management, irrigation systems, and sustainable farming practices. 
+              Provide clear, practical advice while maintaining a helpful and professional tone.`
+            },
+            {
+              role: 'user',
+              content: message
+            }
+          ],
+          temperature: 0.7,
+          max_tokens: 500,
+        }),
+      })
+    } catch (err) {
+      console.error('💥 Network error calling OpenAI API:', err)
       return new Response(
         JSON.stringify({ 
-          error: 'Failed to get AI response', 
-          details: errorData 
+          error: 'OpenAI API network error', 
+          details: err.message 
+        }),
+        { status: 500, headers }
+      )
+    }
+
+    // Handle OpenAI API errors
+    if (!openaiResponse.ok) {
+      const errorText = await openaiResponse.text()
+      let errorData
+      try {
+        errorData = JSON.parse(errorText)
+      } catch {
+        errorData = { error: errorText }
+      }
+      
+      console.error('💥 OpenAI API error:', errorData)
+      
+      // Check for specific error types
+      if (errorData.error?.type === 'invalid_request_error' && 
+          errorData.error?.message?.includes('API key')) {
+        return new Response(
+          JSON.stringify({ 
+            error: 'Invalid API key', 
+            details: 'The OpenAI API key provided is invalid or has expired'
+          }),
+          { status: 401, headers }
+        )
+      }
+      
+      return new Response(
+        JSON.stringify({ 
+          error: 'OpenAI API error', 
+          details: errorData.error?.message || 'Unknown error from OpenAI' 
         }),
         { status: openaiResponse.status, headers }
       )
     }
 
-    const data = await openaiResponse.json()
+    // Parse OpenAI response
+    let data
+    try {
+      data = await openaiResponse.json()
+    } catch (err) {
+      console.error('💥 Failed to parse OpenAI response:', err)
+      return new Response(
+        JSON.stringify({ 
+          error: 'Invalid response format', 
+          details: 'Could not parse OpenAI response' 
+        }),
+        { status: 500, headers }
+      )
+    }
     
+    // Validate OpenAI response format
     if (!data.choices || !data.choices[0] || !data.choices[0].message) {
-      console.error('Unexpected OpenAI response format:', JSON.stringify(data))
+      console.error('💥 Unexpected OpenAI response format:', JSON.stringify(data))
       return new Response(
         JSON.stringify({ 
           error: 'Invalid AI response format', 
@@ -96,18 +159,18 @@ serve(async (req) => {
       )
     }
     
-    console.log('Successfully generated AI response')
+    console.log('✅ Successfully generated AI response')
     
     return new Response(
       JSON.stringify({ reply: data.choices[0].message.content }),
       { headers }
     )
   } catch (error) {
-    console.error('Error in edge function:', error.message, error.stack)
+    console.error('💥 Unhandled error in edge function:', error.message, error.stack)
     return new Response(
       JSON.stringify({ 
-        error: 'Failed to process request',
-        details: error.message 
+        error: 'Server error',
+        details: error.message || 'An unexpected error occurred' 
       }),
       { status: 500, headers }
     )

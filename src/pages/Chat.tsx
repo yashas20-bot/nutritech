@@ -12,7 +12,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Leaf, AlertCircle, InfoIcon } from "lucide-react";
+import { Leaf, AlertCircle, InfoIcon, MessageSquare } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 import { ChatMessageList } from "@/components/chat/ChatMessageList";
@@ -57,6 +57,7 @@ export default function Chat() {
   const [isTyping, setIsTyping] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [missingApiKey, setMissingApiKey] = useState(false);
+  const [requestPending, setRequestPending] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
@@ -70,11 +71,13 @@ export default function Chat() {
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputMessage.trim()) return;
+    if (!inputMessage.trim() || requestPending) return;
     
+    // Reset any previous errors
     setError(null);
     setMissingApiKey(false);
     
+    // Add user message to the chat
     const userMessage: Message = {
       id: Date.now().toString(),
       content: inputMessage,
@@ -85,10 +88,12 @@ export default function Chat() {
     setMessages((prev) => [...prev, userMessage]);
     setInputMessage("");
     setIsTyping(true);
+    setRequestPending(true);
 
     try {
       console.log('Sending message to Supabase function:', inputMessage);
       
+      // Call the Supabase Edge Function
       const { data: response, error: supabaseError } = await supabase.functions.invoke("chat", {
         body: { message: inputMessage },
       });
@@ -96,34 +101,39 @@ export default function Chat() {
       console.log('Supabase function response:', response);
       console.log('Supabase function error:', supabaseError);
 
+      // Handle Supabase function error
       if (supabaseError) {
         console.error('Supabase function error:', supabaseError);
         throw new Error(supabaseError.message || 'Error connecting to AI service');
       }
 
+      // Handle empty response
       if (!response) {
         console.error('Empty response from AI service');
         throw new Error('No response received from AI service');
       }
       
+      // Handle AI service error
       if (response.error) {
-        console.error('AI service error:', response.error);
+        console.error('AI service error:', response.error, response.details);
         
         // Check if the error is related to missing API key
-        if (response.error.includes('API key') || 
-            (response.details && response.details.includes('API key'))) {
+        const errorMessage = (response.error || '') + (response.details ? ': ' + response.details : '');
+        if (errorMessage.toLowerCase().includes('api key')) {
           setMissingApiKey(true);
           throw new Error('OpenAI API key not configured. Please add your API key to Supabase Edge Function Secrets.');
         }
         
-        throw new Error(response.error?.details || response.error || 'Failed to get AI response');
+        throw new Error(response.details || response.error || 'Failed to get AI response');
       }
 
+      // Handle invalid response format
       if (!response.reply) {
         console.error('Invalid response format:', response);
         throw new Error('Invalid response format from AI service');
       }
 
+      // Add AI response to the chat
       const aiResponse: Message = {
         id: (Date.now() + 1).toString(),
         content: response.reply,
@@ -142,6 +152,7 @@ export default function Chat() {
       });
     } finally {
       setIsTyping(false);
+      setRequestPending(false);
     }
   };
 
@@ -159,7 +170,7 @@ export default function Chat() {
           </TabsList>
 
           <TabsContent value="chat" className="space-y-4">
-            {error && (
+            {error && !missingApiKey && (
               <Alert variant="destructive">
                 <AlertCircle className="h-4 w-4" />
                 <AlertTitle>Error</AlertTitle>
@@ -174,7 +185,15 @@ export default function Chat() {
                 <InfoIcon className="h-4 w-4 text-amber-600" />
                 <AlertTitle className="text-amber-800">API Key Required</AlertTitle>
                 <AlertDescription className="text-amber-700">
-                  To use the AI chat feature, you need to add your OpenAI API key to the Supabase Edge Function Secrets.
+                  <p className="mb-2">To use the AI chat feature, you need to add your OpenAI API key to the Supabase Edge Function Secrets.</p>
+                  <ol className="list-decimal list-inside space-y-1">
+                    <li>Go to your Supabase project dashboard</li>
+                    <li>Navigate to Edge Functions</li>
+                    <li>Select the "chat" function</li>
+                    <li>Click on "Environment variables"</li>
+                    <li>Add <code className="bg-amber-100 px-1 rounded">OPENAI_API_KEY</code> with your OpenAI API key</li>
+                    <li>Deploy the function again</li>
+                  </ol>
                 </AlertDescription>
               </Alert>
             )}
@@ -204,7 +223,7 @@ export default function Chat() {
                   inputMessage={inputMessage}
                   setInputMessage={setInputMessage}
                   handleSendMessage={handleSendMessage}
-                  isTyping={isTyping}
+                  isTyping={isTyping || requestPending}
                 />
               </CardFooter>
             </Card>
