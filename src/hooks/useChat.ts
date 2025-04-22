@@ -102,38 +102,47 @@ Structure your responses with clear sections and bullet points for readability.
 Always provide practical, actionable advice while maintaining a helpful and professional tone.
 Always include a "RECOMMENDATION" section with clear steps for implementation.`;
 
-        // Build "messages" OpenAI expects
-        const aiMessages = [
-          { role: "system", content: systemPrompt },
-          {
-            role: "user",
-            content:
-              [
-                ...(inputMessage.trim() ? [{ type: "text", text: inputMessage.trim() }] : []),
-                ...(selectedImage ? [
-                  {
-                    type: "image_url",
-                    image_url: { url: selectedImage }
-                  }
-                ] : []),
-                ...(sensorData ? [
-                  { type: "text", text: `Sensor data: ${JSON.stringify(sensorData)}` }
-                ] : []),
-              ]
-          }
-        ];
+        // Build the content array for the OpenAI API
+        const contentArray = [];
+        
+        // Add text message if it exists
+        if (inputMessage.trim()) {
+          contentArray.push({
+            type: "text",
+            text: inputMessage.trim()
+          });
+        }
+        
+        // Add image if it exists
+        if (selectedImage) {
+          contentArray.push({
+            type: "image_url",
+            image_url: { url: selectedImage }
+          });
+        }
+        
+        // Add sensor data if it exists
+        if (sensorData) {
+          contentArray.push({
+            type: "text",
+            text: `Sensor data: ${JSON.stringify(sensorData)}`
+          });
+        }
 
-        // Transform content shape for OpenAI compliance (flatten if only text; array if multi-modal)
+        // Define the messages array
         let openAIMessages;
-        if (aiMessages[1].content.length === 1 && aiMessages[1].content[0].type === "text") {
+        
+        // If we only have text content with no images or other data types
+        if (contentArray.length === 1 && contentArray[0].type === "text") {
           openAIMessages = [
-            aiMessages[0],
-            { role: "user", content: aiMessages[1].content[0].text }
+            { role: "system", content: systemPrompt },
+            { role: "user", content: contentArray[0].text }
           ];
         } else {
+          // For multimodal content (text + images, etc)
           openAIMessages = [
-            aiMessages[0],
-            { role: "user", content: aiMessages[1].content }
+            { role: "system", content: systemPrompt },
+            { role: "user", content: contentArray }
           ];
         }
 
@@ -283,4 +292,3 @@ Always include a "RECOMMENDATION" section with clear steps for implementation.`;
     clearApiKey,
   };
 }
-
