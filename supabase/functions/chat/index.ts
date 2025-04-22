@@ -17,6 +17,7 @@ serve(async (req) => {
     return new Response(null, { status: 204, headers })
   }
 
+  // Check for API key
   if (!OPENAI_API_KEY) {
     console.error('OpenAI API key not configured')
     return new Response(
@@ -31,16 +32,28 @@ serve(async (req) => {
   try {
     const { message } = await req.json()
 
-    console.log('Received message:', message)
+    if (!message || typeof message !== 'string') {
+      console.error('Invalid message format received')
+      return new Response(
+        JSON.stringify({ 
+          error: 'Invalid request', 
+          details: 'Message must be a non-empty string' 
+        }),
+        { status: 400, headers }
+      )
+    }
 
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    console.log(`Processing message: "${message.substring(0, 50)}${message.length > 50 ? '...' : ''}"`)
+
+    // Make request to OpenAI API
+    const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${OPENAI_API_KEY}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini', // Using a more reliable model
+        model: 'gpt-4o-mini', // Using a reliable model
         messages: [
           {
             role: 'system',
@@ -58,27 +71,39 @@ serve(async (req) => {
       }),
     })
 
-    if (!response.ok) {
-      const errorData = await response.json()
-      console.error('OpenAI API error:', errorData)
+    if (!openaiResponse.ok) {
+      const errorData = await openaiResponse.json()
+      console.error('OpenAI API error:', JSON.stringify(errorData))
       return new Response(
         JSON.stringify({ 
           error: 'Failed to get AI response', 
           details: errorData 
         }),
-        { status: response.status, headers }
+        { status: openaiResponse.status, headers }
       )
     }
 
-    const data = await response.json()
-    console.log('OpenAI response received')
+    const data = await openaiResponse.json()
+    
+    if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+      console.error('Unexpected OpenAI response format:', JSON.stringify(data))
+      return new Response(
+        JSON.stringify({ 
+          error: 'Invalid AI response format', 
+          details: 'Unexpected response structure from OpenAI' 
+        }),
+        { status: 500, headers }
+      )
+    }
+    
+    console.log('Successfully generated AI response')
     
     return new Response(
       JSON.stringify({ reply: data.choices[0].message.content }),
       { headers }
     )
   } catch (error) {
-    console.error('Error in edge function:', error)
+    console.error('Error in edge function:', error.message, error.stack)
     return new Response(
       JSON.stringify({ 
         error: 'Failed to process request',

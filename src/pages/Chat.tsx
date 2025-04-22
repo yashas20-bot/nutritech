@@ -12,7 +12,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Leaf, AlertCircle } from "lucide-react";
+import { Leaf, AlertCircle, InfoIcon } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/hooks/use-toast";
 import { ChatMessageList } from "@/components/chat/ChatMessageList";
@@ -56,6 +56,7 @@ export default function Chat() {
   const [inputMessage, setInputMessage] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [missingApiKey, setMissingApiKey] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
@@ -72,6 +73,7 @@ export default function Chat() {
     if (!inputMessage.trim()) return;
     
     setError(null);
+    setMissingApiKey(false);
     
     const userMessage: Message = {
       id: Date.now().toString(),
@@ -91,14 +93,35 @@ export default function Chat() {
         body: { message: inputMessage },
       });
 
+      console.log('Supabase function response:', response);
+      console.log('Supabase function error:', supabaseError);
+
       if (supabaseError) {
         console.error('Supabase function error:', supabaseError);
         throw new Error(supabaseError.message || 'Error connecting to AI service');
       }
 
-      if (!response || response.error) {
-        console.error('AI service error:', response?.error);
-        throw new Error(response?.error?.details || response?.error || 'Failed to get AI response');
+      if (!response) {
+        console.error('Empty response from AI service');
+        throw new Error('No response received from AI service');
+      }
+      
+      if (response.error) {
+        console.error('AI service error:', response.error);
+        
+        // Check if the error is related to missing API key
+        if (response.error.includes('API key') || 
+            (response.details && response.details.includes('API key'))) {
+          setMissingApiKey(true);
+          throw new Error('OpenAI API key not configured. Please add your API key to Supabase Edge Function Secrets.');
+        }
+        
+        throw new Error(response.error?.details || response.error || 'Failed to get AI response');
+      }
+
+      if (!response.reply) {
+        console.error('Invalid response format:', response);
+        throw new Error('Invalid response format from AI service');
       }
 
       const aiResponse: Message = {
@@ -114,7 +137,7 @@ export default function Chat() {
       setError(error.message || 'Failed to get AI response. Please try again.');
       toast({
         title: "Error",
-        description: "Failed to get AI response. Please try again.",
+        description: error.message || "Failed to get AI response. Please try again.",
         variant: "destructive",
       });
     } finally {
@@ -141,7 +164,17 @@ export default function Chat() {
                 <AlertCircle className="h-4 w-4" />
                 <AlertTitle>Error</AlertTitle>
                 <AlertDescription>
-                  {error}. Please make sure the Supabase Edge Function is properly configured with your OpenAI API key.
+                  {error}
+                </AlertDescription>
+              </Alert>
+            )}
+            
+            {missingApiKey && (
+              <Alert className="bg-amber-50 border-amber-300">
+                <InfoIcon className="h-4 w-4 text-amber-600" />
+                <AlertTitle className="text-amber-800">API Key Required</AlertTitle>
+                <AlertDescription className="text-amber-700">
+                  To use the AI chat feature, you need to add your OpenAI API key to the Supabase Edge Function Secrets.
                 </AlertDescription>
               </Alert>
             )}
