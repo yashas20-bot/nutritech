@@ -30,6 +30,19 @@ export function ChatErrors({ error, missingApiKey }: ChatErrorsProps) {
     );
   }
 
+  if (error && error.includes("Perplexity API")) {
+    return (
+      <Alert variant="destructive">
+        <WifiOff className="h-4 w-4" />
+        <AlertTitle>Perplexity API Error</AlertTitle>
+        <AlertDescription>
+          <p>{error}</p>
+          <p className="mt-2 text-sm">The free API service may be experiencing high traffic or quota limits. Try again later or add your own OpenAI API key above.</p>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
   if (error && error.includes("Edge Function")) {
     return (
       <Alert variant="destructive">

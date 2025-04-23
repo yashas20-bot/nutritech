@@ -1,3 +1,4 @@
+
 import { Message, SensorData } from "@/types/chat";
 import { sendOpenAIMessage } from "@/utils/openaiChat";
 import { sendSupabaseMessage } from "@/utils/supabaseChat";
@@ -72,6 +73,7 @@ export function useSendChatMessage() {
       let aiResponse;
 
       if (openAIApiKey) {
+        console.log("Using OpenAI API with user-provided key");
         const { content, isRecommendation } = await sendOpenAIMessage({
           messages,
           inputMessage,
@@ -88,31 +90,44 @@ export function useSendChatMessage() {
           isRecommendation,
         };
       } else {
-        const { content, isRecommendation } = await sendPerplexityMessage({
-          inputMessage,
-          selectedImage,
-          sensorData,
-        });
+        console.log("Using Perplexity API (free/guest mode)");
+        try {
+          const { content, isRecommendation } = await sendPerplexityMessage({
+            inputMessage,
+            selectedImage,
+            sensorData,
+          });
 
-        aiResponse = {
-          id: (Date.now() + 1).toString(),
-          content,
-          sender: "assistant",
-          timestamp: new Date(),
-          isRecommendation,
-        };
+          aiResponse = {
+            id: (Date.now() + 1).toString(),
+            content,
+            sender: "assistant",
+            timestamp: new Date(),
+            isRecommendation,
+          };
+        } catch (perplexityError: any) {
+          console.error("Perplexity API error:", perplexityError);
+          
+          // If Perplexity fails, show a more user-friendly error
+          throw new Error(
+            `AI service error: ${perplexityError.message || "Could not connect to Perplexity API"}`
+          );
+        }
       }
 
       setMessages((prev: any) => [...prev, aiResponse]);
       setSelectedImage(null);
       setSensorData(null);
     } catch (error: any) {
+      console.error("Error in chat message handling:", error);
+      
       if (
         error.message &&
         error.message.toLowerCase().includes("api key")
       ) {
         setMissingApiKey(true);
       }
+      
       setError(error.message || "Failed to get AI response. Please try again.");
       toast({
         title: "Error",
