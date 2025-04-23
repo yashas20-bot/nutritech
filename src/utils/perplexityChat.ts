@@ -43,22 +43,27 @@ export async function sendPerplexityMessage({
     top_p: 0.9,
     max_tokens: 1000,
     stream: false,
-    return_images: false,
-    return_related_questions: false,
     frequency_penalty: 1,
     presence_penalty: 0
   };
 
   try {
     console.log("Sending request to Perplexity API...");
+    // Adding timeout to fetch request
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000); // 15 seconds timeout
+    
     const response = await fetch("https://api.perplexity.ai/chat/completions", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${PPLX_GUEST_KEY}`,
         "Content-Type": "application/json"
       },
-      body: JSON.stringify(body)
+      body: JSON.stringify(body),
+      signal: controller.signal
     });
+    
+    clearTimeout(timeoutId);
 
     if (!response.ok) {
       let errorText = await response.text();
@@ -100,12 +105,32 @@ export async function sendPerplexityMessage({
     };
   } catch (error: any) {
     console.error("Error using Perplexity API:", error);
-    // Add more context to the error message
-    if (error.message.includes("Failed to fetch")) {
+
+    // Network errors
+    if (error.name === 'AbortError') {
+      throw new Error("Request to Perplexity API timed out. Please try again.");
+    }
+    
+    if (error.message === 'Failed to fetch' || error.message.includes("NetworkError")) {
       throw new Error(
-        "Network error connecting to Perplexity API. Please check your internet connection and try again."
+        "Perplexity API connection failed. Please check your internet connection or try again later. The free API service may be experiencing high traffic."
       );
     }
-    throw error;
+    
+    // Quota or rate limit errors
+    if (error.message && (
+      error.message.includes('rate') || 
+      error.message.includes('limit') || 
+      error.message.includes('quota')
+    )) {
+      throw new Error(
+        "Perplexity API quota exceeded. The free guest access is limited. Please try again later or add your own OpenAI API key."
+      );
+    }
+    
+    // Generic error
+    throw new Error(
+      `Perplexity API error: ${error.message || "Unknown error occurred"}. Try again later or use your own OpenAI API key.`
+    );
   }
 }

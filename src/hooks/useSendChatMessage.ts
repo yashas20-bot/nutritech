@@ -2,7 +2,7 @@
 import { Message, SensorData } from "@/types/chat";
 import { sendOpenAIMessage } from "@/utils/openaiChat";
 import { sendSupabaseMessage } from "@/utils/supabaseChat";
-import { sendPerplexityMessage } from "@/utils/perplexityChat";
+import { sendPerplexityMessage } from "@/utils/perplexityMessage";
 import { useToast } from "@/hooks/use-toast";
 
 interface SendChatMessageParams {
@@ -69,26 +69,43 @@ export function useSendChatMessage() {
     setIsTyping(true);
     setRequestPending(true);
 
+    // Add pending message to show loading state
+    const pendingMessageId = (Date.now() + 1).toString();
+    setMessages((prev: any) => [
+      ...prev,
+      {
+        id: pendingMessageId,
+        content: "...",
+        sender: "pending",
+        timestamp: new Date(),
+      },
+    ]);
+
     try {
       let aiResponse;
 
       if (openAIApiKey) {
         console.log("Using OpenAI API with user-provided key");
-        const { content, isRecommendation } = await sendOpenAIMessage({
-          messages,
-          inputMessage,
-          selectedImage,
-          sensorData,
-          openAIApiKey,
-        });
+        try {
+          const { content, isRecommendation } = await sendOpenAIMessage({
+            messages,
+            inputMessage,
+            selectedImage,
+            sensorData,
+            openAIApiKey,
+          });
 
-        aiResponse = {
-          id: (Date.now() + 1).toString(),
-          content,
-          sender: "assistant",
-          timestamp: new Date(),
-          isRecommendation,
-        };
+          aiResponse = {
+            id: pendingMessageId,
+            content,
+            sender: "assistant",
+            timestamp: new Date(),
+            isRecommendation,
+          };
+        } catch (openAIError: any) {
+          console.error("OpenAI API error:", openAIError);
+          throw new Error(`OpenAI API error: ${openAIError.message || "Failed to get response from OpenAI"}`);
+        }
       } else {
         console.log("Using Perplexity API (free/guest mode)");
         try {
@@ -99,7 +116,7 @@ export function useSendChatMessage() {
           });
 
           aiResponse = {
-            id: (Date.now() + 1).toString(),
+            id: pendingMessageId,
             content,
             sender: "assistant",
             timestamp: new Date(),
@@ -108,18 +125,28 @@ export function useSendChatMessage() {
         } catch (perplexityError: any) {
           console.error("Perplexity API error:", perplexityError);
           
+          // Remove pending message on error
+          setMessages((prev: any) => prev.filter((msg: any) => msg.id !== pendingMessageId));
+          
           // If Perplexity fails, show a more user-friendly error
-          throw new Error(
-            `AI service error: ${perplexityError.message || "Could not connect to Perplexity API"}`
-          );
+          throw new Error(perplexityError.message || "Could not connect to Perplexity API");
         }
       }
 
-      setMessages((prev: any) => [...prev, aiResponse]);
+      // Replace pending message with actual response
+      setMessages((prev: any) => 
+        prev.map((msg: any) => 
+          msg.id === pendingMessageId ? aiResponse : msg
+        )
+      );
+      
       setSelectedImage(null);
       setSensorData(null);
     } catch (error: any) {
       console.error("Error in chat message handling:", error);
+      
+      // Remove pending message on error
+      setMessages((prev: any) => prev.filter((msg: any) => msg.id !== pendingMessageId));
       
       if (
         error.message &&

@@ -37,7 +37,21 @@ export function ChatErrors({ error, missingApiKey }: ChatErrorsProps) {
         <AlertTitle>Perplexity API Error</AlertTitle>
         <AlertDescription>
           <p>{error}</p>
-          <p className="mt-2 text-sm">The free API service may be experiencing high traffic or quota limits. Try again later or add your own OpenAI API key above.</p>
+          <p className="mt-2 text-sm">The free API service may be experiencing high traffic or quota limits. Try again in a few minutes or add your own OpenAI API key above.</p>
+          <p className="mt-1 text-xs text-red-700">Note: The guest API key has very limited usage. For reliable service, consider using your own API key.</p>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  if (error && error.includes("connection failed") || error.includes("timed out") || error.includes("Failed to fetch")) {
+    return (
+      <Alert variant="destructive">
+        <WifiOff className="h-4 w-4" />
+        <AlertTitle>Connection Error</AlertTitle>
+        <AlertDescription>
+          <p>{error}</p>
+          <p className="mt-2 text-sm">Please check your internet connection and try again. If the problem persists, the service may be temporarily unavailable.</p>
         </AlertDescription>
       </Alert>
     );
