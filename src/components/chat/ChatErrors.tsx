@@ -30,6 +30,30 @@ export function ChatErrors({ error, missingApiKey }: ChatErrorsProps) {
     );
   }
 
+  if (error && error.includes("DeepSeek API key is invalid")) {
+    return (
+      <Alert variant="destructive" className="bg-red-50 border-red-300">
+        <AlertCircle className="h-4 w-4 text-red-600" />
+        <AlertTitle className="text-red-800">DeepSeek API Key Invalid</AlertTitle>
+        <AlertDescription className="text-red-700">
+          <p>{error}</p>
+          <p className="mt-2 text-sm">
+            The API key you provided for DeepSeek is not valid. DeepSeek API keys typically start with "sk-".
+          </p>
+          <div className="mt-3 p-2 bg-amber-50 border border-amber-200 rounded-md">
+            <p className="text-amber-800 font-medium">Solutions:</p>
+            <ol className="list-decimal list-inside space-y-1 text-sm text-amber-700 mt-1">
+              <li>Check that you copied the full API key correctly from DeepSeek</li>
+              <li>Make sure your DeepSeek account is active and the API key hasn't expired</li>
+              <li>You can get a new API key from your DeepSeek account dashboard</li>
+              <li>Alternatively, you can use OpenAI by entering your OpenAI API key</li>
+            </ol>
+          </div>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
   if (error && error.includes("DeepSeek API")) {
     return (
       <Alert variant="destructive" className="bg-red-50 border-red-300">

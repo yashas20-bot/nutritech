@@ -19,6 +19,15 @@ export async function sendDeepSeekMessage({
   sensorData: SensorData | null;
   deepSeekApiKey: string;
 }) {
+  if (!deepSeekApiKey || deepSeekApiKey.trim() === "") {
+    throw new Error("DeepSeek API key is missing. Please add your API key.");
+  }
+
+  // Validate API key format
+  if (!deepSeekApiKey.startsWith("sk-")) {
+    throw new Error("DeepSeek API key format is invalid. It should start with 'sk-'.");
+  }
+
   // Compose DeepSeek messages format. We'll use last user input only (like other providers for now)
   let content = inputMessage.trim();
   if (selectedImage) content += "\n[Crop image attached, please analyze.]";
@@ -41,38 +50,62 @@ Always include a "RECOMMENDATION" section with clear steps for implementation.`;
     { role: "user", content }
   ];
 
-  const res = await fetch("https://api.deepseek.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${deepSeekApiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: "deepseek-chat",
-      messages: dsMessages,
-      temperature: 0.7,
-      max_tokens: 800,
-    }),
-  });
+  try {
+    const res = await fetch("https://api.deepseek.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${deepSeekApiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "deepseek-chat",
+        messages: dsMessages,
+        temperature: 0.7,
+        max_tokens: 800,
+      }),
+    });
 
-  if (!res.ok) {
-    let errorText = await res.text();
-    let errorMsg = "DeepSeek API error: " + errorText;
-    // Try to make a helpful message if it's about the key.
-    if (errorText.toLowerCase().includes("invalid api key")) {
-      throw new Error("DeepSeek API key is invalid.");
+    if (!res.ok) {
+      const errorText = await res.text();
+      console.error("DeepSeek API error response:", errorText);
+      
+      let errorMsg = "DeepSeek API error: " + errorText;
+      
+      // Extract more specific error information if possible
+      try {
+        const errorJson = JSON.parse(errorText);
+        if (errorJson.error && errorJson.error.message) {
+          if (errorJson.error.message.includes("invalid")) {
+            throw new Error("DeepSeek API key is invalid. Please check your API key and try again.");
+          }
+          errorMsg = `DeepSeek API error: ${errorJson.error.message}`;
+        }
+      } catch (e) {
+        // If we can't parse the error JSON, use the original error text
+      }
+      
+      throw new Error(errorMsg);
     }
-    throw new Error(errorMsg);
-  }
-  const responseData = await res.json();
-  const aiReply = responseData?.choices?.[0]?.message?.content;
-  if (!aiReply) {
-    throw new Error("Did not get a valid response from DeepSeek API.");
-  }
-  const isRecommendation = containsRecommendation(aiReply);
+    
+    const responseData = await res.json();
+    const aiReply = responseData?.choices?.[0]?.message?.content;
+    
+    if (!aiReply) {
+      throw new Error("Did not get a valid response from DeepSeek API.");
+    }
+    
+    const isRecommendation = containsRecommendation(aiReply);
 
-  return {
-    content: aiReply,
-    isRecommendation,
-  };
+    return {
+      content: aiReply,
+      isRecommendation,
+    };
+  } catch (error: any) {
+    console.error("Error in DeepSeek API call:", error);
+    // Re-throw with a clear message
+    if (error.message.includes("API key")) {
+      throw new Error("DeepSeek API key is invalid or missing. Please update your API key.");
+    }
+    throw error;
+  }
 }
