@@ -2,7 +2,7 @@
 import { Message, SensorData } from "@/types/chat";
 import { sendOpenAIMessage } from "@/utils/openaiChat";
 import { sendSupabaseMessage } from "@/utils/supabaseChat";
-import { sendPerplexityMessage } from "@/utils/perplexityMessage";
+import { sendPerplexityMessage } from "@/utils/perplexityChat";
 import { useToast } from "@/hooks/use-toast";
 
 interface SendChatMessageParams {
