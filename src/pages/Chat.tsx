@@ -137,7 +137,11 @@ export default function Chat() {
             <TabsTrigger value="faq">FAQs</TabsTrigger>
           </TabsList>
           <TabsContent value="chat" className="space-y-4">
-            <ChatErrors error={error} missingApiKey={missingApiKey} />
+            {/* Show API key error only if both keys are missing */}
+            <ChatErrors 
+              error={error} 
+              missingApiKey={missingApiKey && !deepSeekApiKey} 
+            />
             <ChatTab
               messages={messages}
               formatTime={formatTime}
@@ -159,4 +163,3 @@ export default function Chat() {
     </PageLayout>
   );
 }
-

@@ -30,6 +30,29 @@ export function ChatErrors({ error, missingApiKey }: ChatErrorsProps) {
     );
   }
 
+  if (error && error.includes("DeepSeek API")) {
+    return (
+      <Alert variant="destructive" className="bg-red-50 border-red-300">
+        <AlertCircle className="h-4 w-4 text-red-600" />
+        <AlertTitle className="text-red-800">DeepSeek API Error</AlertTitle>
+        <AlertDescription className="text-red-700">
+          <p>{error}</p>
+          <p className="mt-2 text-sm">
+            There was an error with your DeepSeek API request. This could be due to an invalid API key or a problem with the DeepSeek service.
+          </p>
+          <div className="mt-3 p-2 bg-amber-50 border border-amber-200 rounded-md">
+            <p className="text-amber-800 font-medium">Solutions:</p>
+            <ol className="list-decimal list-inside space-y-1 text-sm text-amber-700 mt-1">
+              <li>Check that your DeepSeek API key is valid</li>
+              <li>Try again in a few minutes</li>
+              <li>If the issue persists, you can use OpenAI instead by entering your OpenAI API key</li>
+            </ol>
+          </div>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
   if (error && error.includes("Perplexity API")) {
     return (
       <Alert variant="destructive" className="bg-red-50 border-red-300">
@@ -44,7 +67,7 @@ export function ChatErrors({ error, missingApiKey }: ChatErrorsProps) {
             <p className="text-amber-800 font-medium">Solutions:</p>
             <ol className="list-decimal list-inside space-y-1 text-sm text-amber-700 mt-1">
               <li>Try again in a few minutes when traffic might be lower</li>
-              <li>Enter your own OpenAI API key in the field above (recommended for reliable service)</li>
+              <li>Enter your own DeepSeek or OpenAI API key in the field above (recommended for reliable service)</li>
               <li>If multiple attempts fail, come back later when the free API quota has refreshed</li>
             </ol>
           </div>

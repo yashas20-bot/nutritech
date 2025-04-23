@@ -1,3 +1,4 @@
+
 import { Message, SensorData } from "@/types/chat";
 import { sendOpenAIMessage } from "@/utils/openaiChat";
 import { sendSupabaseMessage } from "@/utils/supabaseChat";
@@ -40,7 +41,7 @@ export function useSendChatMessage() {
     setSensorData,
     setError,
     setMissingApiKey,
-  }: any, e: React.FormEvent) => {
+  }: SendChatMessageParams, e: React.FormEvent) => {
     e.preventDefault();
     if (
       (!inputMessage.trim() && !selectedImage) ||
@@ -66,14 +67,14 @@ export function useSendChatMessage() {
       imageUrl: selectedImage || undefined,
     };
 
-    setMessages((prev: any) => [...prev, userMessage]);
+    setMessages((prev) => [...prev, userMessage]);
     setInputMessage("");
     setIsTyping(true);
     setRequestPending(true);
 
     // Add pending message to show loading state
     const pendingMessageId = (Date.now() + 1).toString();
-    setMessages((prev: any) => [
+    setMessages((prev) => [
       ...prev,
       {
         id: pendingMessageId,
@@ -86,7 +87,9 @@ export function useSendChatMessage() {
     try {
       let aiResponse;
 
+      // Prioritize DeepSeek if API key is available
       if (deepSeekApiKey) {
+        console.log("Using DeepSeek API for chat");
         try {
           const { content, isRecommendation } = await sendDeepSeekMessage({
             messages,
@@ -104,9 +107,12 @@ export function useSendChatMessage() {
             isRecommendation,
           };
         } catch (dsError: any) {
+          console.error("DeepSeek API error:", dsError);
           throw new Error(`DeepSeek API error: ${dsError.message || "Failed to get response from DeepSeek"}`);
         }
       } else if (openAIApiKey) {
+        // Only use OpenAI if DeepSeek is not available but OpenAI key is set
+        console.log("Using OpenAI API for chat");
         try {
           const { content, isRecommendation } = await sendOpenAIMessage({
             messages,
@@ -128,6 +134,8 @@ export function useSendChatMessage() {
           throw new Error(`OpenAI API error: ${openAIError.message || "Failed to get response from OpenAI"}`);
         }
       } else {
+        // Fallback to Perplexity if neither DeepSeek nor OpenAI is available
+        console.log("Using Perplexity API for chat");
         try {
           const { content, isRecommendation } = await sendPerplexityMessage({
             inputMessage,
@@ -144,15 +152,13 @@ export function useSendChatMessage() {
           };
         } catch (perplexityError: any) {
           console.error("Perplexity API error:", perplexityError);
-
-          setMessages((prev: any) => prev.filter((msg: any) => msg.id !== pendingMessageId));
-
+          setMessages((prev) => prev.filter((msg) => msg.id !== pendingMessageId));
           throw new Error(perplexityError.message || "Could not connect to Perplexity API");
         }
       }
 
-      setMessages((prev: any) => 
-        prev.map((msg: any) => 
+      setMessages((prev) => 
+        prev.map((msg) => 
           msg.id === pendingMessageId ? aiResponse : msg
         )
       );
@@ -162,7 +168,7 @@ export function useSendChatMessage() {
     } catch (error: any) {
       console.error("Error in chat message handling:", error);
 
-      setMessages((prev: any) => prev.filter((msg: any) => msg.id !== pendingMessageId));
+      setMessages((prev) => prev.filter((msg) => msg.id !== pendingMessageId));
 
       if (
         error.message &&
