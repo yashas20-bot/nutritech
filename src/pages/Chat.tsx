@@ -1,3 +1,4 @@
+
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageLayout } from "@/components/layout/PageLayout";
@@ -9,6 +10,11 @@ import { FaqTab } from "./chat/components/FaqTab";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useDeepSeekApiKey } from "@/hooks/useDeepSeekApiKey";
+
+// Add a local formatTime function to fix the build error
+function formatTime(date: Date) {
+  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
 
 export default function Chat() {
   const {
@@ -153,3 +159,4 @@ export default function Chat() {
     </PageLayout>
   );
 }
+
