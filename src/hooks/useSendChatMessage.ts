@@ -1,7 +1,7 @@
-
 import { Message, SensorData } from "@/types/chat";
 import { sendOpenAIMessage } from "@/utils/openaiChat";
 import { sendSupabaseMessage } from "@/utils/supabaseChat";
+import { sendPerplexityMessage } from "@/utils/perplexityChat";
 import { useToast } from "@/hooks/use-toast";
 
 interface SendChatMessageParams {
@@ -37,9 +37,13 @@ export function useSendChatMessage() {
     setSensorData,
     setError,
     setMissingApiKey,
-  }: SendChatMessageParams, e: React.FormEvent) => {
+  }: any, e: React.FormEvent) => {
     e.preventDefault();
-    if ((!inputMessage.trim() && !selectedImage) || (messages.length && messages[messages.length - 1].sender === "pending")) return;
+    if (
+      (!inputMessage.trim() && !selectedImage) ||
+      (messages.length && messages[messages.length - 1].sender === "pending")
+    )
+      return;
 
     setError(null);
     setMissingApiKey(false);
@@ -51,7 +55,7 @@ export function useSendChatMessage() {
         : "Please analyze this crop image";
     }
 
-    const userMessage: Message = {
+    const userMessage = {
       id: Date.now().toString(),
       content: userContent,
       sender: "user",
@@ -59,16 +63,15 @@ export function useSendChatMessage() {
       imageUrl: selectedImage || undefined,
     };
 
-    setMessages((prev) => [...prev, userMessage]);
+    setMessages((prev: any) => [...prev, userMessage]);
     setInputMessage("");
     setIsTyping(true);
     setRequestPending(true);
 
     try {
-      let aiResponse: Message;
+      let aiResponse;
 
       if (openAIApiKey) {
-        // Use OpenAI API Directly
         const { content, isRecommendation } = await sendOpenAIMessage({
           messages,
           inputMessage,
@@ -85,8 +88,7 @@ export function useSendChatMessage() {
           isRecommendation,
         };
       } else {
-        // Use Supabase Edge Function
-        const { content, isRecommendation } = await sendSupabaseMessage({
+        const { content, isRecommendation } = await sendPerplexityMessage({
           inputMessage,
           selectedImage,
           sensorData,
@@ -101,17 +103,21 @@ export function useSendChatMessage() {
         };
       }
 
-      setMessages((prev) => [...prev, aiResponse]);
+      setMessages((prev: any) => [...prev, aiResponse]);
       setSelectedImage(null);
       setSensorData(null);
     } catch (error: any) {
-      if (error.message?.toLowerCase().includes("api key")) {
+      if (
+        error.message &&
+        error.message.toLowerCase().includes("api key")
+      ) {
         setMissingApiKey(true);
       }
       setError(error.message || "Failed to get AI response. Please try again.");
       toast({
         title: "Error",
-        description: error.message || "Failed to get AI response. Please try again.",
+        description:
+          error.message || "Failed to get AI response. Please try again.",
         variant: "destructive",
       });
     } finally {
