@@ -62,7 +62,7 @@ export function useSendChatMessage() {
     const userMessage = {
       id: Date.now().toString(),
       content: userContent,
-      sender: "user",
+      sender: "user" as const,
       timestamp: new Date(),
       imageUrl: selectedImage || undefined,
     };
@@ -79,13 +79,13 @@ export function useSendChatMessage() {
       {
         id: pendingMessageId,
         content: "...",
-        sender: "pending",
+        sender: "pending" as const,
         timestamp: new Date(),
       },
     ]);
 
     try {
-      let aiResponse;
+      let aiResponse: Message;
 
       // Prioritize DeepSeek if API key is available
       if (deepSeekApiKey) {
@@ -102,7 +102,7 @@ export function useSendChatMessage() {
           aiResponse = {
             id: pendingMessageId,
             content,
-            sender: "assistant",
+            sender: "assistant" as const,
             timestamp: new Date(),
             isRecommendation,
           };
@@ -125,7 +125,7 @@ export function useSendChatMessage() {
           aiResponse = {
             id: pendingMessageId,
             content,
-            sender: "assistant",
+            sender: "assistant" as const,
             timestamp: new Date(),
             isRecommendation,
           };
@@ -146,7 +146,7 @@ export function useSendChatMessage() {
           aiResponse = {
             id: pendingMessageId,
             content,
-            sender: "assistant",
+            sender: "assistant" as const,
             timestamp: new Date(),
             isRecommendation,
           };
