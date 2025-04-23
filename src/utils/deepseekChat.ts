@@ -23,9 +23,9 @@ export async function sendDeepSeekMessage({
     throw new Error("DeepSeek API key is missing. Please add your API key.");
   }
 
-  // Validate API key format
-  if (!deepSeekApiKey.startsWith("sk-")) {
-    throw new Error("DeepSeek API key format is invalid. It should start with 'sk-'.");
+  // Updated validation to accept both "sk-" and "sk-or-v1-" prefixes
+  if (!deepSeekApiKey.startsWith("sk-") && !deepSeekApiKey.startsWith("sk-or-v1-")) {
+    throw new Error("DeepSeek API key format is invalid. It should start with 'sk-' or 'sk-or-v1-'.");
   }
 
   // Compose DeepSeek messages format. We'll use last user input only (like other providers for now)
@@ -75,7 +75,7 @@ Always include a "RECOMMENDATION" section with clear steps for implementation.`;
       try {
         const errorJson = JSON.parse(errorText);
         if (errorJson.error && errorJson.error.message) {
-          if (errorJson.error.message.includes("invalid")) {
+          if (errorJson.error.message.includes("invalid") || errorJson.error.message.includes("Authentication Fails")) {
             throw new Error("DeepSeek API key is invalid. Please check your API key and try again.");
           }
           errorMsg = `DeepSeek API error: ${errorJson.error.message}`;

@@ -38,7 +38,7 @@ export function ChatErrors({ error, missingApiKey }: ChatErrorsProps) {
         <AlertDescription className="text-red-700">
           <p>{error}</p>
           <p className="mt-2 text-sm">
-            The API key you provided for DeepSeek is not valid. DeepSeek API keys typically start with "sk-".
+            The API key you provided for DeepSeek is not valid. DeepSeek API keys typically start with "sk-" or "sk-or-v1-".
           </p>
           <div className="mt-3 p-2 bg-amber-50 border border-amber-200 rounded-md">
             <p className="text-amber-800 font-medium">Solutions:</p>
