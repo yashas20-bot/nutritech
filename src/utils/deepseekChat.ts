@@ -28,6 +28,9 @@ export async function sendDeepSeekMessage({
     throw new Error("DeepSeek API key format is invalid. It should start with 'sk-' or 'sk-or-v1-'.");
   }
 
+  // Add debug logging
+  console.log("Using DeepSeek API with valid key format. First 8 chars:", deepSeekApiKey.substring(0, 8) + "...");
+
   // Compose DeepSeek messages format. We'll use last user input only (like other providers for now)
   let content = inputMessage.trim();
   if (selectedImage) content += "\n[Crop image attached, please analyze.]";
@@ -51,11 +54,23 @@ Always include a "RECOMMENDATION" section with clear steps for implementation.`;
   ];
 
   try {
+    console.log("Attempting to call DeepSeek API with request:", JSON.stringify({
+      model: "deepseek-chat",
+      messages: dsMessages,
+      temperature: 0.7,
+      max_tokens: 800,
+    }));
+
+    // Create request options with timeout and CORS handling
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+    
     const res = await fetch("https://api.deepseek.com/v1/chat/completions", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${deepSeekApiKey}`,
         "Content-Type": "application/json",
+        "Accept": "application/json",
       },
       body: JSON.stringify({
         model: "deepseek-chat",
@@ -63,8 +78,14 @@ Always include a "RECOMMENDATION" section with clear steps for implementation.`;
         temperature: 0.7,
         max_tokens: 800,
       }),
+      signal: controller.signal,
+      mode: "cors", // Explicitly set CORS mode
     });
 
+    clearTimeout(timeoutId);
+
+    console.log("DeepSeek API response status:", res.status);
+    
     if (!res.ok) {
       const errorText = await res.text();
       console.error("DeepSeek API error response:", errorText);
@@ -74,6 +95,8 @@ Always include a "RECOMMENDATION" section with clear steps for implementation.`;
       // Extract more specific error information if possible
       try {
         const errorJson = JSON.parse(errorText);
+        console.log("Parsed error JSON:", errorJson);
+        
         if (errorJson.error && errorJson.error.message) {
           if (errorJson.error.message.includes("invalid") || errorJson.error.message.includes("Authentication Fails")) {
             throw new Error("DeepSeek API key is invalid. Please check your API key and try again.");
@@ -82,12 +105,15 @@ Always include a "RECOMMENDATION" section with clear steps for implementation.`;
         }
       } catch (e) {
         // If we can't parse the error JSON, use the original error text
+        console.error("Failed to parse error JSON:", e);
       }
       
       throw new Error(errorMsg);
     }
     
     const responseData = await res.json();
+    console.log("DeepSeek API successful response:", JSON.stringify(responseData).substring(0, 100) + "...");
+    
     const aiReply = responseData?.choices?.[0]?.message?.content;
     
     if (!aiReply) {
@@ -102,10 +128,21 @@ Always include a "RECOMMENDATION" section with clear steps for implementation.`;
     };
   } catch (error: any) {
     console.error("Error in DeepSeek API call:", error);
+    
+    // Check for specific error types
+    if (error.name === "AbortError") {
+      throw new Error("DeepSeek API request timed out. Please try again later.");
+    }
+    
+    if (error.name === "TypeError" && error.message.includes("Failed to fetch")) {
+      throw new Error("Network error connecting to DeepSeek API. This may be due to CORS restrictions or connectivity issues.");
+    }
+    
     // Re-throw with a clear message
     if (error.message.includes("API key")) {
       throw new Error("DeepSeek API key is invalid or missing. Please update your API key.");
     }
+    
     throw error;
   }
 }

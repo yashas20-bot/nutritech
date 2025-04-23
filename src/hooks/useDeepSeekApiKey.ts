@@ -18,6 +18,7 @@ export function removeDeepSeekApiKey() {
 
 export function useDeepSeekApiKey() {
   const [deepSeekApiKey, setDeepSeekApiKeyState] = useState<string>(getDeepSeekApiKey());
+  const [isTestingConnection, setIsTestingConnection] = useState(false);
   const { toast } = useToast();
 
   const validateApiKey = (key: string): boolean => {
@@ -25,7 +26,36 @@ export function useDeepSeekApiKey() {
     return key.trim().startsWith("sk-") || key.trim().startsWith("sk-or-v1-");
   };
 
-  const saveDeepSeekKey = (key: string) => {
+  const testConnection = async (key: string): Promise<boolean> => {
+    setIsTestingConnection(true);
+    
+    try {
+      // Simple API call to test connectivity
+      const response = await fetch("https://api.deepseek.com/v1/models", {
+        method: "GET",
+        headers: {
+          "Authorization": `Bearer ${key}`,
+          "Content-Type": "application/json",
+        },
+      });
+      
+      if (response.ok) {
+        console.log("DeepSeek API connection test successful!");
+        return true;
+      } else {
+        const errorText = await response.text();
+        console.error("DeepSeek API connection test failed:", errorText);
+        return false;
+      }
+    } catch (error) {
+      console.error("DeepSeek API connection test error:", error);
+      return false;
+    } finally {
+      setIsTestingConnection(false);
+    }
+  };
+
+  const saveDeepSeekKey = async (key: string) => {
     const trimmedKey = key.trim();
     
     if (!validateApiKey(trimmedKey)) {
@@ -37,13 +67,24 @@ export function useDeepSeekApiKey() {
       return;
     }
     
-    setDeepSeekApiKey(trimmedKey);
-    setDeepSeekApiKeyState(trimmedKey);
+    // Test connection before saving
+    const connectionWorks = await testConnection(trimmedKey);
     
-    toast({
-      title: "DeepSeek API Key Saved",
-      description: "Your DeepSeek API key has been saved successfully.",
-    });
+    if (connectionWorks) {
+      setDeepSeekApiKey(trimmedKey);
+      setDeepSeekApiKeyState(trimmedKey);
+      
+      toast({
+        title: "DeepSeek API Key Saved",
+        description: "Your DeepSeek API key has been saved successfully and connection verified.",
+      });
+    } else {
+      toast({
+        title: "API Connection Failed",
+        description: "Could not connect to DeepSeek API. The key format is valid, but there may be network issues or the key may be invalid.",
+        variant: "destructive",
+      });
+    }
   };
 
   const clearDeepSeekKey = () => {
@@ -56,5 +97,10 @@ export function useDeepSeekApiKey() {
     });
   };
 
-  return { deepSeekApiKey, saveDeepSeekKey, clearDeepSeekKey };
+  return { 
+    deepSeekApiKey, 
+    saveDeepSeekKey, 
+    clearDeepSeekKey,
+    isTestingConnection 
+  };
 }

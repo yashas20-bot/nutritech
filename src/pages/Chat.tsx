@@ -10,6 +10,7 @@ import { FaqTab } from "./chat/components/FaqTab";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useDeepSeekApiKey } from "@/hooks/useDeepSeekApiKey";
+import { Loader2 } from "lucide-react";
 
 // Add a local formatTime function to fix the build error
 function formatTime(date: Date) {
@@ -39,10 +40,15 @@ export default function Chat() {
     deepSeekApiKey,
     saveDeepSeekKey,
     clearDeepSeekKey,
+    isTestingConnection
   } = useDeepSeekApiKey();
 
   const [tempKey, setTempKey] = useState("");
   const [tempDSKey, setTempDSKey] = useState("");
+
+  const apiStatusMessage = error && error.includes("Network error connecting to DeepSeek API") 
+    ? "There seems to be a network connectivity issue. This might be due to CORS restrictions, VPN settings, firewall, or other network configurations."
+    : "";
 
   return (
     <PageLayout title="Ask NutriTech">
@@ -106,12 +112,19 @@ export default function Chat() {
                   saveDeepSeekKey(tempDSKey.trim());
                   setTempDSKey("");
                 }}
-                disabled={!tempDSKey.trim()}
+                disabled={!tempDSKey.trim() || isTestingConnection}
                 variant="outline"
                 size="sm"
                 data-testid="save-deepseek-key"
               >
-                Save
+                {isTestingConnection ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Testing...
+                  </>
+                ) : (
+                  "Save"
+                )}
               </Button>
               <span className="text-xs ml-1 text-blue-600">
                 (Only stored in this browser and never sent anywhere else)
@@ -131,6 +144,18 @@ export default function Chat() {
             </>
           )}
         </div>
+        
+        {apiStatusMessage && (
+          <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-lg">
+            <p className="text-amber-800">
+              <strong>Network Status:</strong> {apiStatusMessage}
+            </p>
+            <p className="text-sm text-amber-700 mt-1">
+              Try using a different network connection or browser, or check your browser's developer console for more details about the connection errors.
+            </p>
+          </div>
+        )}
+        
         <Tabs defaultValue="chat">
           <TabsList className="grid w-full grid-cols-2 mb-4">
             <TabsTrigger value="chat">Chat Assistant</TabsTrigger>
