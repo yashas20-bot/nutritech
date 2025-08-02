@@ -1,21 +1,23 @@
-
 import { PageLayout } from "@/components/layout/PageLayout";
 import { AIRecommendationPanel } from "@/components/dashboard/AIRecommendationPanel";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { SimpleAreaChart } from "@/components/charts/SimpleAreaChart";
 import { SimpleBarChart } from "@/components/charts/SimpleBarChart";
 import { PlantDiseaseDetection } from "@/components/dashboard/PlantDiseaseDetection";
-import { 
-  Droplets, 
-  Sprout, 
-  Thermometer, 
-  Leaf
+import {
+  Droplets,
+  Sprout,
+  Thermometer,
+  Leaf,
 } from "lucide-react";
+import WeatherCard from "@/components/dashboard/WeatherCard";
+import { Card } from "@/components/ui/card";
 
 export default function Dashboard() {
   return (
     <PageLayout title="Dashboard">
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      {/* Stat Cards + Weather */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
         <StatCard
           title="Soil Moisture"
           value="65%"
@@ -44,8 +46,12 @@ export default function Dashboard() {
           variant="secondary"
           subtitle="Average across fields"
         />
+        <Card>
+          <WeatherCard />
+        </Card>
       </div>
 
+      {/* Charts */}
       <div className="grid gap-4 md:grid-cols-2 mt-4">
         <SimpleAreaChart
           title="Monthly Soil Moisture Trend"
@@ -57,6 +63,7 @@ export default function Dashboard() {
         />
       </div>
 
+      {/* Panels */}
       <div className="grid gap-4 md:grid-cols-2 mt-4">
         <AIRecommendationPanel className="md:h-[500px]" />
         <PlantDiseaseDetection className="md:h-[500px]" />
